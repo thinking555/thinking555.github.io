@@ -387,6 +387,8 @@
       <h2>日常搜索</h2>
       <div class="search-actions">
         <button type="button" data-search-pan-sites>网盘集群搜索</button>
+        <button type="button" data-search-magnet-sites>磁力集群搜索</button>
+        <button type="button" data-search-subtitle-sites>字幕集群搜索</button>
         <button type="button" data-search-url="https://search.douban.com/movie/subject_search?search_text={query}&cat=1002">豆瓣电影</button>
         <button type="button" data-search-url="https://search.douban.com/book/subject_search?search_text={query}&cat=1001">豆瓣读书</button>
         <button type="button" data-search-url="https://www.douban.com/group/search?cat=1019&q={query}">豆瓣小组</button>
@@ -581,6 +583,8 @@
     const searchCommonSitesButton = document.querySelector("[data-search-common-sites]");
     const searchBookSitesButton = document.querySelector("[data-search-book-sites]");
     const searchPanSitesButton = document.querySelector("[data-search-pan-sites]");
+    const searchMagnetSitesButton = document.querySelector("[data-search-magnet-sites]");
+    const searchSubtitleSitesButton = document.querySelector("[data-search-subtitle-sites]");
     const youtubeCommentsButton = document.querySelector("[data-youtube-comments]");
     const searchIpSitesButton = document.querySelector("[data-search-ip-sites]");
     const searchAnimeImageButton = document.querySelector("[data-search-anime-image]");
@@ -644,6 +648,8 @@
       "常用工具|通用识图": "同时打开通用图片反查和中文识图网站",
       "常用工具|社交搜索": "在 Social Searcher 搜索社交平台相关内容",
       "日常搜索|网盘集群搜索": "同时打开多个网盘资源搜索网站",
+      "日常搜索|磁力集群搜索": "使用搜索框中的关键词，同时打开10个磁力资源搜索网站",
+      "日常搜索|字幕集群搜索": "使用搜索框中的关键词，同时打开5个字幕搜索网站",
       "日常搜索|豆瓣电影": "在豆瓣电影中搜索影视条目",
       "日常搜索|豆瓣读书": "在豆瓣读书中搜索书籍条目",
       "日常搜索|豆瓣小组": "在豆瓣小组中搜索讨论内容",
@@ -756,6 +762,25 @@
       "https://pan.xiaozi.cc/resource?q=%22{query}%22",
       "https://www.panlegepan.com/search?keyword={query}",
       "https://pan.l9.lc/?search={query}"
+    ];
+    const magnetSiteSearchUrls = [
+      "https://bt4gprx.com/search?q={query}",
+      "https://bitsearch.eu/search?q={query}",
+      "https://katcr.to/usearch/{query}/",
+      "https://xso.cisoux.com/search/{query}/all/relevance/any/1",
+      "https://openbtmo.cc/zh-cn/search?q={query}",
+      "https://www.iyuhuage.site/search/{query}-1.html",
+      "https://btfox20.vip/s?wd={base64}",
+      "https://zzb05.top/search?wd={base64}",
+      "https://bt1207so.cc/search?keyword={query}",
+      "https://skrbtun.top/search?keyword={query}"
+    ];
+    const subtitleSiteSearchUrls = [
+      "https://www.lwltv.com/search?q={query}",
+      "https://assrt.net/sub/?searchword={query}",
+      "https://subhd.tv/search/{query}",
+      "https://zimuku.org/search?q={query}",
+      "https://trex.tzfile.com/?s={query}&type=post"
     ];
     const ipSiteSearchUrls = [
       "https://whatismyipaddress.com/ip/{query}",
@@ -893,6 +918,19 @@
       });
     }
 
+    function openMagnetSearches() {
+      const keyword = searchInput.value.trim();
+      if (!keyword) return;
+      const query = encodeURIComponent(keyword);
+      const bytes = new TextEncoder().encode(keyword);
+      const base64 = encodeURIComponent(btoa(Array.from(bytes, function(byte) {
+        return String.fromCharCode(byte);
+      }).join("")));
+      magnetSiteSearchUrls.forEach(function(urlTemplate) {
+        window.open(urlTemplate.replace("{query}", query).replace("{base64}", base64), "_blank", "noopener,noreferrer");
+      });
+    }
+
     function openAllSearches() {
       openMultipleSearches(allSearchUrls);
     }
@@ -985,6 +1023,10 @@
     });
     searchPanSitesButton.addEventListener("click", function() {
       openMultipleSearches(panSiteSearchUrls);
+    });
+    searchMagnetSitesButton.addEventListener("click", openMagnetSearches);
+    searchSubtitleSitesButton.addEventListener("click", function() {
+      openMultipleSearches(subtitleSiteSearchUrls);
     });
     youtubeCommentsButton.addEventListener("click", openYoutubeComments);
     searchIpSitesButton.addEventListener("click", function() {
