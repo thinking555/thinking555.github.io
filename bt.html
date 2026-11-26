@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磁力链接去重工具</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --panel: #ffffff;
+  --text: #202534;
+  --muted: #737d90;
+  --line: #e4e8f0;
+  --accent: #4263eb;
+  --accent-hover: #3451c7;
+  --green: #16865b;
+  --red: #c44545;
+  --shadow: 0 8px 28px rgba(31, 45, 75, .07);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 32px 18px 48px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+main { width: min(1100px, 100%); margin: 0 auto; }
+header { margin: 0 0 24px; }
+h1 { margin: 0 0 7px; font-size: clamp(24px, 4vw, 32px); letter-spacing: -.5px; }
+.subtitle { margin: 0; color: var(--muted); }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+.panel-title { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+textarea {
+  display: block; width: 100%; min-height: 270px; resize: vertical;
+  border: 1px solid var(--line); border-radius: 11px; padding: 14px;
+  background: #fbfcfe; color: var(--text);
+  font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  outline: none;
+}
+textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(66,99,235,.10); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+button, .file-label {
+  border: 0; border-radius: 9px; padding: 10px 16px; cursor: pointer;
+  font: inherit; font-weight: 600; transition: .15s ease;
+}
+button.primary { background: var(--accent); color: white; }
+button.primary:hover { background: var(--accent-hover); }
+button.secondary, .file-label { background: #eef1f7; color: #30394d; }
+button.secondary:hover, .file-label:hover { background: #e3e8f1; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.file-label input { display: none; }
+.hint { color: var(--muted); font-size: 13px; margin-left: auto; }
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;
+}
+.stat {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 13px;
+  padding: 15px 17px; box-shadow: var(--shadow);
+}
+.stat-label { color: var(--muted); font-size: 12px; }
+.stat-value { font-size: 25px; font-weight: 750; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.stat.removed .stat-value { color: var(--green); }
+.result-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.result-head .panel-title { margin: 0; }
+#result { min-height: 220px; margin-top: 14px; }
+#result:empty::before {
+  content: "去重结果将在这里显示。粘贴磁力链接后，点击“开始去重”。";
+  display: block; color: #9aa3b2; text-align: center; padding: 78px 12px;
+  font-family: inherit;
+}
+.note { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
+.status { color: var(--green); font-size: 13px; min-height: 20px; margin-top: 8px; }
+@media (max-width: 650px) {
+  body { padding: 22px 12px 36px; }
+  .panel { padding: 16px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .hint { width: 100%; margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>磁力链接去重工具</h1>
+    <p class="subtitle">在本地浏览器中处理磁力链接，无需上传文件或连接网络。</p>
+  </header>
+
+  <section class="panel">
+    <h2 class="panel-title">输入磁力链接</h2>
+    <textarea id="input" spellcheck="false" placeholder="将磁力链接或包含磁力链接的文本粘贴到这里……
+支持一行一个链接，也支持链接混在其他文字中。"></textarea>
+    <div class="actions">
+      <button class="primary" id="dedupe">开始去重</button>
+      <label class="file-label">导入 TXT 文件<input id="file" type="file" accept=".txt,.text"></label>
+      <button class="secondary" id="clear">清空</button>
+      <span class="hint">按 BTIH 哈希判断重复，忽略大小写</span>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </section>
+
+  <section class="stats" aria-label="统计数据">
+    <div class="stat"><div class="stat-label">识别链接</div><div class="stat-value" id="total">0</div></div>
+    <div class="stat"><div class="stat-label">去重后</div><div class="stat-value" id="unique">0</div></div>
+    <div class="stat removed"><div class="stat-label">删除重复</div><div class="stat-value" id="removed">0</div></div>
+    <div class="stat"><div class="stat-label">唯一 BTIH</div><div class="stat-value" id="hashes">0</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="result-head">
+      <h2 class="panel-title">去重结果</h2>
+      <div class="actions" style="margin:0">
+        <button class="secondary" id="copy" disabled>复制结果</button>
+        <button class="primary" id="download" disabled>下载 TXT</button>
+      </div>
+    </div>
+    <textarea id="result" spellcheck="false" placeholder="去重后的磁力链接会显示在这里……"></textarea>
+    <p class="note">保留每个 BTIH 第一次出现的完整磁力链接（包括 dn、tracker 等参数）；非磁力链接内容不会输出。</p>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let output = [];
+
+  // 读取每个 magnet 链接的 BTIH；40 位十六进制和 32 位 Base32 均可识别。
+  function getBtih(link) {
+    const match = link.match(/[?&]xt=urn:btih:([a-zA-Z0-9]{32,40})(?=[&\s]|$)/i);
+    return match ? match[1].toUpperCase() : null;
+  }
+
+  function extractMagnets(text) {
+    // 以 magnet:? 开始，直到空白或常见包裹符号结束。
+    const matches = text.match(/magnet:\?[^\s"'<>]+/gi) || [];
+    return matches.map(s => s.replace(/[),，。；;]+$/g, ""));
+  }
+
+  function run() {
+    const raw = $("input").value;
+    const links = extractMagnets(raw);
+    const seen = new Set();
+    output = [];
+    let invalid = 0;
+
+    for (const link of links) {
+      const hash = getBtih(link);
+      if (!hash) { invalid++; continue; }
+      if (!seen.has(hash)) {
+        seen.add(hash);
+        output.push(link);
+      }
+    }
+
+    $("total").textContent = links.length;
+    $("unique").textContent = output.length;
+    $("removed").textContent = links.length - output.length - invalid;
+    $("hashes").textContent = seen.size;
+    $("result").value = output.join("\n");
+    $("copy").disabled = output.length === 0;
+    $("download").disabled = output.length === 0;
+    $("status").textContent = links.length
+      ? `处理完成：识别 ${links.length} 条磁力链接，${invalid ? `其中 ${invalid} 条缺少有效 BTIH，` : ""}保留 ${output.length} 条唯一链接。`
+      : "没有识别到磁力链接，请检查输入内容。";
+  }
+
+  $("dedupe").addEventListener("click", run);
+  $("clear").addEventListener("click", () => {
+    $("input").value = "";
+    $("result").value = "";
+    ["total", "unique", "removed", "hashes"].forEach(id => $(id).textContent = "0");
+    $("status").textContent = "";
+    output = [];
+    $("copy").disabled = true;
+    $("download").disabled = true;
+    $("input").focus();
+  });
+
+  $("file").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    $("input").value = await file.text();
+    $("status").textContent = `已导入：${file.name}`;
+    event.target.value = "";
+    run();
+  });
+
+  $("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(output.join("\n"));
+      $("status").textContent = "已复制去重结果。";
+    } catch {
+      $("result").focus();
+      $("result").select();
+      document.execCommand("copy");
+      $("status").textContent = "已尝试复制结果；如未成功，可手动全选复制。";
+    }
+  });
+
+  $("download").addEventListener("click", () => {
+    const blob = new Blob([output.join("\n") + "\n"], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "磁力链接_去重结果.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+})();
+</script>
+</body>
+</html>
