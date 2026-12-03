@@ -111,9 +111,25 @@ jobs:
             return `            <a class="link-item" href="${url}" target="_blank">\n                <img src="https://www.google.com/s2/favicons?sz=64&domain=thinking555.github.io" alt="">\n                ${title}\n            </a>`;
           }).join('\n\n');
 
+          function injectLatestArticles(filePath, postsHtml) {
+            const html = fs.readFileSync(filePath, 'utf8');
+            const asidePattern = /(<aside\b[^>]*class=["'][^"']*\baside\b[^"']*["'][^>]*>)[\s\S]*?(<\/aside\s*>)/i;
+            if (!asidePattern.test(html)) throw new Error(`Article sidebar is missing from ${filePath}`);
+            const sidebar = `\n      <div class="toc latest-posts">\n        <div class="toc-title">最新文章</div>\n        <ol class="latest-post-list">\n${postsHtml}\n        </ol>\n      </div>\n    `;
+            fs.writeFileSync(filePath, html.replace(asidePattern, (_match, openingTag, closingTag) => `${openingTag}${sidebar}${closingTag}`));
+          }
+
+          const latestArticlePosts = posts.slice(0, 5).map(({ title, date, url }) => {
+            const dateLabel = date
+              ? `<time class="latest-post-date" datetime="${date}">${date}</time>`
+              : '<span class="latest-post-date">日期未知</span>';
+            return `          <li class="latest-post-item">\n            <a href="${url}">${title}</a>\n            ${dateLabel}\n          </li>`;
+          }).join('\n') || '          <li class="latest-post-empty">暂无文章</li>';
+
           injectGeneratedSection(homepagePath, homepageStartMarker, homepageEndMarker, homepageLinks, '            ');
           injectGeneratedSection(blogIndexPath, blogStartMarker, blogEndMarker, articlePosts || '<li class="empty-state">暂无文章</li>', '      ');
-          console.log(`Generated ${files.length} article listing(s) for the homepage and /blog`);
+          files.forEach(({ path: filePath }) => injectLatestArticles(filePath, latestArticlePosts));
+          console.log(`Generated ${files.length} article listing(s) for the homepage, /blog, and article sidebars`);
           NODE
       - name: Build with Jekyll
         uses: actions/jekyll-build-pages@v1

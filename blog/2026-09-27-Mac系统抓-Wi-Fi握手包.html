@@ -197,6 +197,23 @@
     .toc a:hover{
       color:var(--text);
     }
+    .latest-post-list{
+      list-style:none;
+      margin:0;
+      padding:0;
+    }
+    .latest-post-item{
+      margin:0;
+      padding:8px 0;
+      border-bottom:1px solid var(--line);
+    }
+    .latest-post-item:last-child{border-bottom:none}
+    .latest-post-date{
+      display:block;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .latest-post-empty{color:var(--muted)}
     .footer{
       max-width:980px;
       margin:0 auto 40px;
@@ -309,13 +326,11 @@
     </article>
 
     <aside class="aside">
-      <div class="toc">
-        <div class="toc-title">目录</div>
-        <a href="#part1">1. 打开无线诊断</a>
-        <a href="#part2">2. 查看频道和频道宽度</a>
-        <a href="#part3">3. 抓取 4 次握手数据</a>
-        <a href="#part4">4. 找到抓包文件</a>
-        <a href="#part5">5. 安全测试</a>
+      <div class="toc latest-posts">
+        <div class="toc-title">最新文章</div>
+        <ol class="latest-post-list">
+          <li class="latest-post-empty">文章列表将在 Pages 构建时生成</li>
+        </ol>
       </div>
     </aside>
   </main>
